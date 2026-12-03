@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 const String appTitle = 'Southsea Cinema';
+const String filmVenue = 'Southsea Cinema Room';
 
 const Color cinemaBrand = Color(0xFF55BEDE);
 const Color cinemaBrandLight = Color(0xFF7FCEE6);
@@ -34,9 +35,4 @@ const TextStyle cinemaMutedStyle = TextStyle(
 );
 
 const int maxTickets = 5; // Maximum number of tickets a user can book at once
-
-final ButtonStyle cinemaButtonStyle = ElevatedButton.styleFrom(
-  backgroundColor: cinemaBrand,
-  foregroundColor: cinemaFontWhite,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-);
+const double serviceCharge = 4.00; // Added once to every non-empty basket

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
+import 'package:southsea_cinema/models/basket_item.dart';
 import 'package:southsea_cinema/models/movie.dart';
+import 'package:southsea_cinema/repositories/basket_repository.dart';
+import 'package:southsea_cinema/widgets/cinema_button.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
-
-const String filmVenue = 'Southsea Cinema Room';
 
 class MovieListing extends StatefulWidget {
   final Movie movie;
@@ -11,7 +12,9 @@ class MovieListing extends StatefulWidget {
   const MovieListing({super.key, required this.movie});
 
   @override
-  State<MovieListing> createState() => _MovieListingState();
+  State<MovieListing> createState() {
+    return _MovieListingState();
+  }
 }
 
 class _MovieListingState extends State<MovieListing> {
@@ -19,7 +22,18 @@ class _MovieListingState extends State<MovieListing> {
   String _bookingFeedback = '';
 
   void _addToOrder() {
-    final String ticketWord = _ticketQuantity == 1 ? 'ticket' : 'tickets';
+    final BasketItem item = BasketItem(
+      movie: widget.movie,
+      quantity: _ticketQuantity,
+    );
+    BasketRepository.instance.addItem(item);
+
+    final String ticketWord;
+    if (_ticketQuantity == 1) {
+      ticketWord = 'ticket';
+    } else {
+      ticketWord = 'tickets';
+    }
     setState(() {
       _bookingFeedback = 'Added $_ticketQuantity $ticketWord for '
           '${widget.movie.title} to your order.';
@@ -29,12 +43,7 @@ class _MovieListingState extends State<MovieListing> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(appTitle, style: cinemaHeaderStyle),
-        backgroundColor: cinemaSurface,
-        iconTheme: const IconThemeData(color: cinemaBrand),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text(appTitle)),
       drawer: const NavDrawer(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -71,10 +80,12 @@ class _MovieListingState extends State<MovieListing> {
                   initialSelection: _ticketQuantity,
                   dropdownMenuEntries: List.generate(
                     maxTickets,
-                    (index) => DropdownMenuEntry<int>(
-                      value: index + 1,
-                      label: '${index + 1}',
-                    ),
+                    (int index) {
+                      return DropdownMenuEntry<int>(
+                        value: index + 1,
+                        label: '${index + 1}',
+                      );
+                    },
                   ),
                   onSelected: (int? value) {
                     if (value != null) {
@@ -94,11 +105,7 @@ class _MovieListingState extends State<MovieListing> {
             const SizedBox(height: 8),
             Text('Tickets selected: $_ticketQuantity', style: cinemaMutedStyle),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _addToOrder,
-              style: cinemaButtonStyle,
-              child: const Text('ADD TO ORDER'),
-            ),
+            CinemaButton(label: 'ADD TO ORDER', onPressed: _addToOrder),
             if (_bookingFeedback.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
