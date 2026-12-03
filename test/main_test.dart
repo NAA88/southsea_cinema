@@ -11,6 +11,7 @@ import 'package:southsea_cinema/views/movie_listing.dart';
 import 'package:southsea_cinema/widgets/cinema_button.dart';
 import 'package:flutter/services.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
@@ -146,6 +147,40 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  testWidgets('Light mode applies to the app and survives a restart',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const SouthseaCinemaApp());
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.byType(HomeView))).brightness,
+      Brightness.dark,
+    );
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lightModeSwitch')));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.byType(SettingsView))).brightness,
+      Brightness.light,
+    );
+
+    await tester.ensureVisible(find.text('SAVE SETTINGS'));
+    await tester.tap(find.text('SAVE SETTINGS'));
+    await tester.pumpAndSettle();
+    expect(await SharedPreferencesAsync().getBool(prefLightMode), isTrue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(const SouthseaCinemaApp());
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.byType(HomeView))).brightness,
+      Brightness.light,
+    );
   });
 
   test('Android is supported', () {

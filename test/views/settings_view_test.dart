@@ -18,7 +18,8 @@ void main() {
 
     expect(find.text('My Settings'), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(3));
-    expect(find.byType(Switch), findsOneWidget);
+    expect(find.byType(Switch), findsNWidgets(2));
+    expect(find.text('Light mode'), findsOneWidget);
     expect(find.text('CANCEL'), findsOneWidget);
     expect(find.text('SAVE SETTINGS'), findsOneWidget);
   });
@@ -36,7 +37,10 @@ void main() {
     await tester.enterText(emailField, 'alex@example.com');
     await tester.enterText(patronField, '1234');
 
-    final Finder switchFinder = find.byType(Switch);
+    await tester.tap(find.byKey(const Key('lightModeSwitch')));
+    await tester.pump();
+
+    final Finder switchFinder = find.byKey(const Key('emailNewsSwitch'));
     expect(tester.widget<Switch>(switchFinder).value, isFalse);
     await tester.tap(switchFinder);
     await tester.pump();
@@ -52,6 +56,7 @@ void main() {
     expect(await prefs.getString(prefEmail), 'alex@example.com');
     expect(await prefs.getString(prefPatronNumber), '1234');
     expect(await prefs.getBool(prefEmailNews), isTrue);
+    expect(await prefs.getBool(prefLightMode), isTrue);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(const MaterialApp(home: SettingsView()));
@@ -59,7 +64,8 @@ void main() {
     expect(find.text('10 Example Road, Southsea'), findsOneWidget);
     expect(find.text('alex@example.com'), findsOneWidget);
     expect(find.text('1234'), findsOneWidget);
-    final Switch reopenedSwitch = tester.widget<Switch>(find.byType(Switch));
+    final Switch reopenedSwitch =
+        tester.widget<Switch>(find.byKey(const Key('emailNewsSwitch')));
     expect(reopenedSwitch.value, isTrue);
   });
 
@@ -79,8 +85,30 @@ void main() {
     expect(find.text('22 Sample Street, Portsmouth'), findsOneWidget);
     expect(find.text('sam@example.com'), findsOneWidget);
     expect(find.text('5678'), findsOneWidget);
-    final Switch switchWidget = tester.widget<Switch>(find.byType(Switch));
+    final Switch switchWidget =
+        tester.widget<Switch>(find.byKey(const Key('emailNewsSwitch')));
     expect(switchWidget.value, isTrue);
+  });
+
+  testWidgets('Light mode previews the change without saving it',
+      (WidgetTester tester) async {
+    final List<bool> changes = [];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsView(lightMode: false, onLightModeChanged: changes.add),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final Finder lightModeSwitch = find.byKey(const Key('lightModeSwitch'));
+    expect(tester.widget<SwitchListTile>(lightModeSwitch).value, isFalse);
+
+    await tester.tap(lightModeSwitch);
+    await tester.pump();
+
+    expect(tester.widget<SwitchListTile>(lightModeSwitch).value, isTrue);
+    expect(changes, [true]);
+    expect(await SharedPreferencesAsync().getBool(prefLightMode), isNull);
   });
 
   testWidgets('CANCEL closes the settings page', (WidgetTester tester) async {

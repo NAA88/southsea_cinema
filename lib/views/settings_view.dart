@@ -9,9 +9,17 @@ const String prefAddress = 'user_address';
 const String prefEmail = 'user_email';
 const String prefPatronNumber = 'user_patron_number';
 const String prefEmailNews = 'user_email_news';
+const String prefLightMode = 'light_mode';
 
 class SettingsView extends StatefulWidget {
-  const SettingsView({super.key});
+  final bool lightMode;
+  final ValueChanged<bool>? onLightModeChanged;
+
+  const SettingsView({
+    super.key,
+    this.lightMode = false,
+    this.onLightModeChanged,
+  });
 
   @override
   State<SettingsView> createState() {
@@ -24,6 +32,7 @@ class _SettingsViewState extends State<SettingsView> {
   late TextEditingController _emailController;
   late TextEditingController _patronNumberController;
   bool _receiveEmailNews = false;
+  bool _lightMode = false;
   String _confirmationMessage = '';
 
   @override
@@ -32,6 +41,7 @@ class _SettingsViewState extends State<SettingsView> {
     _addressController = TextEditingController();
     _emailController = TextEditingController();
     _patronNumberController = TextEditingController();
+    _lightMode = widget.lightMode;
     _loadSettings();
   }
 
@@ -91,6 +101,7 @@ class _SettingsViewState extends State<SettingsView> {
     await prefs.setString(prefEmail, email);
     await prefs.setString(prefPatronNumber, patronNumber);
     await prefs.setBool(prefEmailNews, _receiveEmailNews);
+    await prefs.setBool(prefLightMode, _lightMode);
 
     final UserSettings settings = UserSettings(
       address: address,
@@ -120,7 +131,6 @@ class _SettingsViewState extends State<SettingsView> {
             const Text(
               'My Settings',
               style: TextStyle(
-                color: cinemaFontWhite,
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
@@ -157,12 +167,29 @@ class _SettingsViewState extends State<SettingsView> {
             ),
             const SizedBox(height: 16),
             const Text('Preferences', style: cinemaMutedStyle),
+            SwitchListTile(
+              key: const Key('lightModeSwitch'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Light mode'),
+              subtitle: const Text('Use light backgrounds and dark text'),
+              value: _lightMode,
+              onChanged: (bool value) {
+                setState(() {
+                  _lightMode = value;
+                });
+                final ValueChanged<bool>? onChanged = widget.onLightModeChanged;
+                if (onChanged != null) {
+                  onChanged(value);
+                }
+              },
+            ),
             Row(
               children: [
                 const Expanded(
                   child: Text('Receive news by email', style: cinemaBodyStyle),
                 ),
                 Switch(
+                  key: const Key('emailNewsSwitch'),
                   value: _receiveEmailNews,
                   onChanged: (bool value) {
                     setState(() {

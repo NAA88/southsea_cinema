@@ -113,10 +113,7 @@ class _BasketViewState extends State<BasketView> {
   }
 
   Widget _buildHeaderRow() {
-    const TextStyle headerStyle = TextStyle(
-      color: cinemaFontWhite,
-      fontWeight: FontWeight.bold,
-    );
+    const TextStyle headerStyle = TextStyle(fontWeight: FontWeight.bold);
 
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 8.0),
@@ -265,7 +262,6 @@ class _BasketViewState extends State<BasketView> {
 
   Widget _buildBookingCard(Booking booking) {
     return Card(
-      color: cinemaSurface,
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
