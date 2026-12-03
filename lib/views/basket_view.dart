@@ -168,6 +168,7 @@ class _BasketViewState extends State<BasketView> {
           ),
           const SizedBox(width: 8),
           IconButton(
+            key: Key('delete-${item.movie.id}'),
             icon: const Icon(Icons.delete_outline, color: cinemaFontWhite),
             style: IconButton.styleFrom(
               backgroundColor: cinemaBrand,

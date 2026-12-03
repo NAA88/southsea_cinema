@@ -4,7 +4,7 @@ import 'package:southsea_cinema/models/movie.dart';
 void main() {
   group('Movie model tests', () {
     test('creates Movie instance with given properties', () {
-      const movie = Movie(
+      const Movie movie = Movie(
         id: 'test-film',
         title: 'Test Film',
         synopsis: 'A film used for testing.',
@@ -24,7 +24,7 @@ void main() {
     });
 
     test('formattedPrice adds two decimal places to a whole-pound price', () {
-      const movie = Movie(
+      const Movie movie = Movie(
         id: 'test-film',
         title: 'Test Film',
         synopsis: 'A film used for testing.',
@@ -38,7 +38,7 @@ void main() {
     });
 
     test('formattedPrice keeps two decimal places for a price with pence', () {
-      const movie = Movie(
+      const Movie movie = Movie(
         id: 'test-film',
         title: 'Test Film',
         synopsis: 'A film used for testing.',

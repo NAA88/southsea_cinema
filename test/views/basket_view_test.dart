@@ -28,6 +28,16 @@ const Movie coraline = Movie(
   posterPath: 'assets/images/coraline.jpg',
 );
 
+const Movie getOut = Movie(
+  id: 'get-out',
+  title: 'Get Out',
+  synopsis: 'A young man visits the family estate of his girlfriend.',
+  ageRating: '15',
+  screeningTime: 'Saturday 24 Oct 2026, 19:30',
+  ticketPrice: 6.50,
+  posterPath: 'assets/images/get_out.jpg',
+);
+
 void main() {
   setUp(() async {
     BasketRepository.instance.clear();
@@ -193,5 +203,30 @@ void main() {
     await tester.pump();
 
     expect(find.text('No past bookings yet'), findsOneWidget);
+  });
+
+  testWidgets('Deleting the middle film keeps the other two',
+      (WidgetTester tester) async {
+    BasketRepository.instance.addItem(
+      const BasketItem(movie: nosferatu, quantity: 1),
+    );
+    BasketRepository.instance.addItem(
+      const BasketItem(movie: getOut, quantity: 2),
+    );
+    BasketRepository.instance.addItem(
+      const BasketItem(movie: coraline, quantity: 3),
+    );
+    await tester.pumpWidget(const MaterialApp(home: BasketView()));
+
+    await tester.tap(find.byKey(const Key('delete-get-out')));
+    await tester.pump();
+
+    final List<BasketItem> items = BasketRepository.instance.getItems();
+    expect(items.length, 2);
+    expect(items[0].movie.id, 'nosferatu');
+    expect(items[1].movie.id, 'coraline');
+    expect(find.text('1 Ticket'), findsOneWidget);
+    expect(find.text('2 Tickets'), findsNothing);
+    expect(find.text('3 Tickets'), findsOneWidget);
   });
 }
