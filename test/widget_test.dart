@@ -13,12 +13,27 @@ import 'package:flutter/services.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:southsea_cinema/database/cinema_db.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
-  setUp(() {
+  setUp(() async {
     rootBundle.clear();
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
+    sqfliteFfiInit();
+    final Database database = await databaseFactoryFfiNoIsolate.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: CinemaDatabase.instance.createTables,
+      ),
+    );
+    CinemaDatabase.instance.setDatabase(database);
+  });
+
+  tearDown(() async {
+    await CinemaDatabase.instance.close();
   });
 
   group('Southsea Cinema app tests', () {
@@ -120,10 +135,16 @@ void main() {
       expect(find.text('1 Ticket'), findsNothing);
       expect(find.text('£20.00'), findsOneWidget);
 
-      await tester.tap(find.text('BUY TICKETS'));
-      await tester.pump();
+      await tester.runAsync(() async {
+        await tester.tap(find.text('BUY TICKETS'));
+        await tester.pumpAndSettle();
+      });
+      await tester.pumpAndSettle();
       expect(BasketRepository.instance.getItems(), isEmpty);
-      expect(find.text('Thank you, your tickets are booked.'), findsOneWidget);
+      expect(
+        find.text('Thank you, booking 1001 is confirmed.'),
+        findsOneWidget,
+      );
     });
   });
 
