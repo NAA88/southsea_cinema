@@ -31,6 +31,7 @@ void main() {
     expect(find.text('Sunday 18 Oct 2026, 14:00'), findsOneWidget);
     expect(find.text('Tickets (£8.00 each)'), findsOneWidget);
     expect(find.text('Tickets selected: 1'), findsOneWidget);
+    expect(find.text('£8.00'), findsOneWidget);
     expect(find.text('ADD TO ORDER'), findsOneWidget);
   });
 
@@ -65,6 +66,7 @@ void main() {
     await tester.tap(find.text('3').last);
     await tester.pumpAndSettle();
     expect(find.text('Tickets selected: 3'), findsOneWidget);
+    expect(find.text('£24.00'), findsOneWidget);
 
     await tester.ensureVisible(find.text('ADD TO ORDER'));
     await tester.tap(find.text('ADD TO ORDER'));

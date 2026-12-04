@@ -105,6 +105,21 @@ class _MovieListingState extends State<MovieListing> {
             const SizedBox(height: 8),
             Text('Tickets selected: $_ticketQuantity', style: cinemaMutedStyle),
             const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Current order subtotal for ${widget.movie.title}:',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Text(
+                  '£${(widget.movie.ticketPrice * _ticketQuantity).toStringAsFixed(2)}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             CinemaButton(label: 'ADD TO ORDER', onPressed: _addToOrder),
             if (_bookingFeedback.isNotEmpty) ...[
               const SizedBox(height: 12),
