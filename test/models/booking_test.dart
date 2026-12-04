@@ -11,6 +11,7 @@ void main() {
 
   test('New bookings omit database ids and convert to map', () {
     expect(booking.id, isNull);
+    expect(booking.items, isEmpty);
     expect(booking.toMap(), <String, Object?>{
       'booking_number': 1003,
       'summary': '2 x Nosferatu',

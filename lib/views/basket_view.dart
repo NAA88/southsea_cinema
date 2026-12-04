@@ -3,6 +3,7 @@ import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/basket_item.dart';
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/booking_item.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/widgets/cinema_button.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
@@ -73,6 +74,17 @@ class _BasketViewState extends State<BasketView> {
     final String summary = _buildSummary(items);
     final double total = basket.getTotal();
     final String date = _formatDate(DateTime.now());
+    final List<BookingItem> bookingItems = [];
+    for (final BasketItem item in items) {
+      bookingItems.add(
+        BookingItem(
+          movieId: item.movie.id,
+          movieTitle: item.movie.title,
+          ticketPrice: item.movie.ticketPrice,
+          quantity: item.quantity,
+        ),
+      );
+    }
 
     try {
       final CinemaDatabase database = CinemaDatabase.instance;
@@ -82,6 +94,7 @@ class _BasketViewState extends State<BasketView> {
         summary: summary,
         total: total,
         date: date,
+        items: bookingItems,
       );
       await database.insertBooking(booking);
       basket.clear();
@@ -261,6 +274,22 @@ class _BasketViewState extends State<BasketView> {
   }
 
   Widget _buildBookingCard(Booking booking) {
+    final List<Widget> itemDetails = [];
+    if (booking.items.isEmpty) {
+      itemDetails.add(Text(booking.summary, style: cinemaBodyStyle));
+    } else {
+      for (final BookingItem item in booking.items) {
+        itemDetails.add(
+          Text(
+            '${item.quantity} x ${item.movieTitle} '
+            'at £${item.ticketPrice.toStringAsFixed(2)} each: '
+            '£${item.lineTotal.toStringAsFixed(2)}',
+            style: cinemaBodyStyle,
+          ),
+        );
+      }
+    }
+
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: Padding(
@@ -285,7 +314,7 @@ class _BasketViewState extends State<BasketView> {
               ],
             ),
             const SizedBox(height: 4),
-            Text(booking.summary, style: cinemaBodyStyle),
+            ...itemDetails,
             const SizedBox(height: 4),
             Text(booking.date, style: cinemaMutedStyle),
           ],

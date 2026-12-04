@@ -1,5 +1,6 @@
 import 'package:path/path.dart';
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/booking_item.dart';
 import 'package:sqflite/sqflite.dart';
 
 class CinemaDatabase {
@@ -26,12 +27,22 @@ class CinemaDatabase {
   Future<Database> _initDB(String fileName) async {
     final String folder = await getDatabasesPath();
     final String filePath = join(folder, fileName);
+    return open(filePath);
+  }
+
+  Future<Database> open(String filePath) async {
     final Database db = await openDatabase(
       filePath,
-      version: 1,
+      version: 2,
+      onConfigure: configureDatabase,
       onCreate: _createDB,
+      onUpgrade: upgradeDatabase,
     );
     return db;
+  }
+
+  Future<void> configureDatabase(Database db) async {
+    await db.execute('PRAGMA foreign_keys = ON');
   }
 
   Future<void> createTables(Database db, int version) async {
@@ -44,6 +55,30 @@ class CinemaDatabase {
         date TEXT NOT NULL
       )
     ''');
+    await _createBookingItemsTable(db);
+  }
+
+  Future<void> _createBookingItemsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS booking_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        booking_id INTEGER NOT NULL REFERENCES bookings(id),
+        movie_id TEXT NOT NULL,
+        movie_title TEXT NOT NULL,
+        ticket_price REAL NOT NULL CHECK (ticket_price >= 0),
+        quantity INTEGER NOT NULL CHECK (quantity > 0)
+      )
+    ''');
+  }
+
+  Future<void> upgradeDatabase(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      await _createBookingItemsTable(db);
+    }
   }
 
   Future<void> _createDB(Database db, int version) async {
@@ -64,7 +99,16 @@ class CinemaDatabase {
 
   Future<int> insertBooking(Booking booking) async {
     final Database db = await database;
-    final int id = await db.insert('bookings', booking.toMap());
+    final int id = await db.transaction((Transaction transaction) async {
+      final int bookingId = await transaction.insert(
+        'bookings',
+        booking.toMap(),
+      );
+      for (final BookingItem item in booking.items) {
+        await transaction.insert('booking_items', item.toMap(bookingId));
+      }
+      return bookingId;
+    });
     return id;
   }
 
@@ -76,7 +120,17 @@ class CinemaDatabase {
     );
     final List<Booking> bookings = [];
     for (final Map<String, Object?> row in records) {
-      bookings.add(Booking.fromMap(row));
+      final List<Map<String, Object?>> itemRecords = await db.query(
+        'booking_items',
+        where: 'booking_id = ?',
+        whereArgs: <Object?>[row['id']],
+        orderBy: 'id',
+      );
+      final List<BookingItem> items = [];
+      for (final Map<String, Object?> itemRow in itemRecords) {
+        items.add(BookingItem.fromMap(itemRow));
+      }
+      bookings.add(Booking.fromMap(row, items: items));
     }
     return bookings;
   }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/basket_item.dart';
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/booking_item.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
@@ -45,7 +46,8 @@ void main() {
     final Database database = await databaseFactoryFfiNoIsolate.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
+        onConfigure: CinemaDatabase.instance.configureDatabase,
         onCreate: CinemaDatabase.instance.createTables,
       ),
     );
@@ -133,11 +135,16 @@ void main() {
       expect(bookings[0].bookingNumber, 1001);
       expect(bookings[0].summary, '2 x Nosferatu');
       expect(bookings[0].total, 20.00);
+      expect(bookings[0].items.length, 1);
+      expect(bookings[0].items[0].movieId, 'nosferatu');
+      expect(bookings[0].items[0].ticketPrice, 8.00);
+      expect(bookings[0].items[0].quantity, 2);
     }
     expect(BasketRepository.instance.getItems(), isEmpty);
     expect(find.text('Your basket is empty'), findsOneWidget);
     expect(find.text('Thank you, booking 1001 is confirmed.'), findsOneWidget);
     expect(find.text('Booking #1001'), findsOneWidget);
+    expect(find.text('2 x Nosferatu at £8.00 each: £16.00'), findsOneWidget);
   });
 
   testWidgets('BUY TICKETS keeps the basket when saving fails',
@@ -147,7 +154,7 @@ void main() {
     );
     await tester.runAsync(() async {
       final Database database = await CinemaDatabase.instance.database;
-      await database.execute('DROP TABLE bookings');
+      await database.execute('DROP TABLE booking_items');
     });
     await tester.pumpWidget(const MaterialApp(home: BasketView()));
     await tester.runAsync(() async {
@@ -159,6 +166,11 @@ void main() {
     expect(BasketRepository.instance.getItems().length, 1);
     expect(find.text('2 Tickets'), findsOneWidget);
     expect(find.textContaining('Could not save your booking'), findsOneWidget);
+    final List<Map<String, Object?>>? rows = await tester.runAsync(() async {
+      final Database database = await CinemaDatabase.instance.database;
+      return database.query('bookings');
+    });
+    expect(rows, isEmpty);
   });
 
   testWidgets('Past bookings are listed with the newest first',
@@ -194,6 +206,51 @@ void main() {
     expect(newestY, lessThan(oldestY));
   });
 
+  testWidgets('Past bookings list the films of itemised bookings',
+      (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      await CinemaDatabase.instance.insertBooking(
+        const Booking(
+          bookingNumber: 1001,
+          summary: '1 x Coraline',
+          total: 9.00,
+          date: '01/11/2026 10:00',
+        ),
+      );
+      await CinemaDatabase.instance.insertBooking(
+        const Booking(
+          bookingNumber: 1002,
+          summary: 'Summary hidden by the item lines',
+          total: 25.00,
+          date: '02/11/2026 11:00',
+          items: [
+            BookingItem(
+              movieId: 'nosferatu',
+              movieTitle: 'Nosferatu',
+              ticketPrice: 8.00,
+              quantity: 2,
+            ),
+            BookingItem(
+              movieId: 'coraline',
+              movieTitle: 'Coraline',
+              ticketPrice: 5.00,
+              quantity: 1,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpWidget(const MaterialApp(home: BasketView()));
+      await tester.pumpAndSettle();
+    });
+    await tester.pump();
+
+    expect(find.text('1 x Coraline'), findsOneWidget);
+    expect(find.text('Summary hidden by the item lines'), findsNothing);
+    expect(find.text('2 x Nosferatu at £8.00 each: £16.00'), findsOneWidget);
+    expect(find.text('1 x Coraline at £5.00 each: £5.00'), findsOneWidget);
+    expect(find.text('£25.00'), findsOneWidget);
+  });
+
   testWidgets('Past bookings shows a message when there are none',
       (WidgetTester tester) async {
     await tester.runAsync(() async {
@@ -203,6 +260,19 @@ void main() {
     await tester.pump();
 
     expect(find.text('No past bookings yet'), findsOneWidget);
+  });
+
+  testWidgets('Past bookings shows a message when they cannot load',
+      (WidgetTester tester) async {
+    await tester.runAsync(() async {
+      final Database database = await CinemaDatabase.instance.database;
+      await database.execute('DROP TABLE bookings');
+      await tester.pumpWidget(const MaterialApp(home: BasketView()));
+      await tester.pumpAndSettle();
+    });
+    await tester.pump();
+
+    expect(find.textContaining('Could not load past bookings'), findsOneWidget);
   });
 
   testWidgets('Deleting the middle film keeps the other two',

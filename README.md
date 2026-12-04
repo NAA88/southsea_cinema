@@ -7,7 +7,7 @@ A Flutter app for browsing the films showing at Southsea Cinema & Arts Centre, a
 - Browse the films, posters and screening times from the bundled film list.
 - Choose up to five tickets for a film and see the subtotal before adding them to the basket.
 - Review the basket, remove films, and buy tickets. A £4.00 service charge is added once to every basket.
-- View past bookings, newest first. Bookings are stored locally in SQLite; the basket is held in memory.
+- View past bookings with each film, its quantity and its line total. Bookings are stored locally in SQLite; the basket is held in memory.
 - Save your address, email, patron number and email preference on the device, and switch between dark and light mode.
 
 ## Platform
@@ -51,11 +51,13 @@ Run the automated unit and widget tests with:
 flutter test
 ```
 
-These tests use an in-memory SQLite database and do not require an Android emulator. Running the app itself does require an Android emulator or device.
+These tests use in-memory and temporary file-backed SQLite databases and do not require an Android emulator. Running the app itself does require an Android emulator or device.
+
+To measure test coverage, run `flutter test --coverage`. The report is written to `coverage/lcov.info`.
 
 ## Project structure
 
-- `lib/models/` holds the data classes, such as `Movie`, `BasketItem`, `Booking` and `UserSettings`.
+- `lib/models/` holds the data classes, such as `Movie`, `BasketItem`, `Booking`, `BookingItem` and `UserSettings`.
 - `lib/repositories/` holds the film list and the in-memory basket.
 - `lib/database/` holds the SQLite database for saved bookings.
 - `lib/views/` holds the home, film, basket and settings pages.
